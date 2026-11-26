@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>공장 순회 · 참여</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* 학생 휴대폰 한 손 화면: 위 = 시각 띠, 아래 = 상황 요약과 큰 선택 버튼 */
+:root{
+  --paper:#F4F6F3; --card:#FFFFFF; --ink:#1D2A31; --muted:#5C6B70; --line:#D3DCD8;
+  --teal:#0F6767; --teal-soft:#E1EFEC; --alert:#C2412D; --alert-soft:#FBE7E2;
+  --amber:#A86B12; --amber-soft:#FBF0DC; --ok:#2C7A4B; --ok-soft:#E2F2E8;
+  --f-display:"Do Hyeon","Noto Sans KR",system-ui,sans-serif;
+  --f-body:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{background:var(--paper);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.5}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+h1,h2,h3{font-family:var(--f-display);font-weight:400;margin:0;line-height:1.25;text-wrap:balance}
+.top{position:sticky;top:0;z-index:2;background:var(--ink);color:#fff;display:flex;justify-content:space-between;align-items:center;padding:10px 16px}
+.top b{font-family:var(--f-display);font-weight:400;font-size:26px;font-variant-numeric:tabular-nums}
+.top span{font-size:13px;opacity:.8}
+.wrap{max-width:560px;margin:0 auto;padding:16px;display:flex;flex-direction:column;gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-left:6px solid var(--teal);border-radius:12px;padding:14px 16px}
+.card.amber{border-left-color:var(--amber)}
+.meta{color:var(--muted);font-size:13px}
+.card h2{font-size:26px;margin:.15em 0 .3em}
+.card p{margin:0 0 .6em;font-size:15px}
+.quote{color:var(--muted);font-style:italic}
+.facts{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}
+.facts li{background:var(--teal-soft);color:var(--teal);border-radius:999px;padding:.1em .7em;font-size:13px;font-weight:500}
+.facts li.flag{background:var(--alert-soft);color:var(--alert)}
+.q{font-size:22px}
+.stepno{font-family:var(--f-display);color:var(--amber);font-size:17px}
+.alist{list-style:none;margin:0;padding:10px 12px;background:var(--card);border:1px solid var(--line);border-radius:10px;font-size:14px}
+.opts{display:grid;gap:10px}
+.opt{display:grid;grid-template-columns:36px 1fr;gap:10px;text-align:left;background:var(--card);border:2px solid var(--line);border-radius:12px;padding:12px;align-items:start;min-height:56px}
+.opt .k{font-family:var(--f-display);font-size:20px;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--paper);line-height:1}
+.opt.sel{border-color:var(--teal);background:var(--teal-soft)}
+.opt.sel .k{background:var(--teal);color:#fff}
+.opt.right{border-color:var(--ok);background:var(--ok-soft)}
+.opt.right .k{background:var(--ok);color:#fff}
+.opt.wrong{border-color:var(--alert);background:var(--alert-soft)}
+.opt.wrong .k{background:var(--alert);color:#fff}
+.opt.faded{opacity:.5}
+.opt:disabled{cursor:default}
+.why{display:block;margin-top:4px;font-size:14px;color:var(--alert)}
+.hint{color:var(--muted);font-size:13px;text-align:center}
+.verdict{border-radius:12px;padding:12px 14px;font-weight:700;font-size:18px}
+.verdict.ok{background:var(--ok-soft);color:var(--ok)}
+.verdict.no{background:var(--alert-soft);color:var(--alert)}
+.verdict.none{background:var(--line);color:var(--muted)}
+.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:14px}
+.box h4{margin:0 0 4px;font-size:13px;color:var(--muted);font-weight:500}
+.box ol{margin:0;padding-left:1.2em}
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.chip{border:1px solid var(--teal);color:var(--teal);border-radius:6px;padding:0 .5em;font-size:12px;font-weight:500}
+.tiles{display:grid;gap:10px}
+.tile{position:relative;text-align:left;background:var(--card);border:2px solid var(--line);border-radius:12px;padding:12px 12px 12px 56px;min-height:72px}
+.tile .tag{font-size:12px;color:var(--muted)}
+.tile h3{font-size:19px}
+.tile p{margin:0;font-size:14px}
+.tile .rk{position:absolute;left:12px;top:50%;transform:translateY(-50%);width:34px;height:34px;border-radius:50%;border:2px dashed var(--line);display:grid;place-items:center;font-family:var(--f-display);font-size:20px;color:var(--muted)}
+.tile.on{border-color:var(--teal)}
+.tile.on .rk{border:0;background:var(--teal);color:#fff}
+.again{align-self:center;background:none;border:1px solid var(--line);border-radius:8px;padding:6px 16px;background:var(--card)}
+.order{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.order li{display:grid;grid-template-columns:4.2em 1fr;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:15px}
+.order li b{font-family:var(--f-display);font-weight:400;font-size:18px}
+.order li.r1 b{color:var(--alert)}.order li.r2 b{color:var(--amber)}.order li.r3 b{color:var(--teal)}
+.wait{text-align:center;padding:40px 10px}
+.wait h1{font-size:34px;color:var(--teal);margin-bottom:.4em}
+.wait p{color:var(--muted)}
+.mode{font-size:12px;background:var(--amber-soft);color:#6B4408;border-radius:6px;padding:.2em .6em;align-self:center}
+.codeform{display:flex;gap:8px}
+.codeform input{flex:1;border:2px solid var(--line);border-radius:10px;padding:10px;font-size:18px;text-transform:uppercase}
+.codeform button{background:var(--teal);color:#fff;border:0;border-radius:10px;padding:0 18px}
+.log{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.log li{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14px}
+.log li b{font-family:var(--f-display);font-weight:400;font-size:17px}
+.log .m{font-weight:700}
+.log .m.ok{color:var(--ok)}.log .m.no{color:var(--alert)}.log .m.none{color:var(--muted)}
+.key{margin-top:8px;padding:8px 10px;background:var(--amber-soft);color:#6B4408;border-radius:8px;font-weight:500}
+.kp{color:#6B4408;font-weight:500}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.timer{display:flex;align-items:center;gap:10px}
+.timer b{font-family:var(--f-display);font-weight:400;font-size:34px;color:var(--teal);min-width:1.6em;font-variant-numeric:tabular-nums}
+.timer.low b{color:var(--alert)}
+.timer .tr{flex:1;height:10px;border-radius:5px;background:var(--line);overflow:hidden}
+.timer .tr i{display:block;height:100%;background:var(--teal);width:var(--p,100%)}
+.timer.low .tr i{background:var(--alert)}
+.timeup{background:var(--alert-soft);color:var(--alert);border-radius:12px;padding:10px 14px;font-weight:700;text-align:center}
+.waitq{border:2px dashed var(--line);border-radius:12px;padding:18px;text-align:center;color:var(--muted)}
+.score{background:var(--teal);color:#fff;border-radius:12px;padding:14px 16px;text-align:center}
+.score b{font-family:var(--f-display);font-weight:400;font-size:40px;display:block;line-height:1.1}
+.me{font-size:13px;opacity:.85}
+</style>
+</head>
+<body>
+<div class="top"><b id="clock">--</b><span id="label">보건관리자의 공장 순회</span></div>
+<div class="wrap" id="app"></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="config.js"></script>
+<script src="data.js"></script>
+<script src="store.js"></script>
+<script>
+const K=['A','B','C','D','E'];
+const $=s=>document.querySelector(s);
+const chips=a=>`<div class="chips">${a.map(c=>`<span class="chip">${esc(c)}</span>`).join('')}</div>`;
+const room=(new URLSearchParams(location.search).get('r')||'').trim();
+const QS=S.filter(x=>x.type==='single');
+// 새로고침하거나 탭을 다시 열어도 같은 사람으로 이어지게 (반·날짜별)
+const SKEY='w11-sid-'+room, NKEY='w11-name';
+// 체험 모드(한 브라우저에서 여러 탭으로 시험)에서는 탭마다 다른 사람으로
+const idStore=Store.live?localStorage:sessionStorage;
+let sid=null, myName='';
+try{ sid=idStore.getItem(SKEY); myName=(Store.live?localStorage.getItem(NKEY):'')||''; }catch(e){}
+if(!sid){ sid=Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4); try{ idStore.setItem(SKEY,sid); }catch(e){} }
+
+const st={state:null, revealed:{}, mine:{}, start:{}, dur:30, joined:false};
+const base='rooms/'+room;
+
+function start(){
+  Store.set(base+'/members/'+sid, {n:myName, t:Store.stamp()});
+  st.joined=true;
+  Store.on(base+'/state', v=>{ const prev=st.state&&st.state.scene; st.state=v; render(); if(!v||prev!==v.scene) window.scrollTo(0,0); });
+  Store.on(base+'/revealed', v=>{ st.revealed=v||{}; render(); });
+  Store.on(base+'/start', v=>{ st.start=v||{}; render(); });
+  Store.on(base+'/dur', v=>{ if(v) st.dur=v; render(); });
+  QS.forEach(q=>Store.on(base+'/answers/'+q.id+'/'+sid, v=>{ st.mine[q.id]=v; render(); }));
+}
+const left=qid=>{ const s0=st.start[qid]; if(!s0) return null; return Math.max(0, s0+st.dur*1000-Store.now()); };
+const pick=qid=>{ const v=validAns(st.mine[qid], st.start[qid], st.dur); return v?v.a:null; };
+const rawPick=qid=>{ const v=st.mine[qid]; return v&&typeof v.a==='number'?v.a:null; };
+
+function codeForm(){
+  return `<div class="wait"><h1>공장 순회</h1><p>선생님 화면의 QR코드로 들어오거나, 화면 아래 주소의 r= 뒤 코드를 입력하세요.</p></div>
+    <form class="codeform" id="cf"><input id="code" placeholder="예: w11A1126" aria-label="참여 코드"><button>입장</button></form>`;
+}
+function nameForm(){
+  return `<div class="wait"><h1>이름을 입력하세요</h1><p>마지막에 가장 많이 맞힌 학생의 이름이 화면에 나와요. 실명으로 입력해 주세요.</p></div>
+    <form class="codeform" id="nf"><input id="nm" maxlength="12" placeholder="이름" aria-label="이름" value="${esc(myName)}" style="text-transform:none"><button>입장</button></form>`;
+}
+
+function optsHTML(qid, options, locked){
+  const mine=rawPick(qid), rev=!!st.revealed[qid], valid=pick(qid);
+  return options.map((o,j)=>{
+    let cls='';
+    if(rev) cls=o.ok?'right':(valid===j?'wrong':'faded');
+    else if(mine===j) cls='sel';
+    else if(locked) cls='faded';
+    return `<button class="opt ${cls}" data-a="${j}" ${rev||locked?'disabled':''}><span class="k">${K[j]}</span><span>${esc(o.t)}${rev&&valid===j&&o.why?`<span class="why">${esc(o.why)}</span>`:''}</span></button>`;
+  }).join('');
+}
+function timerHTML(qid){
+  const l=left(qid); if(l===null||l<=0) return '';
+  const sec=Math.ceil(l/1000);
+  return `<div class="timer ${sec<=5?'low':''}" id="timer"><b id="tsec">${sec}</b><span class="tr"><i id="tbar" style="--p:${l/(st.dur*1000)*100}%"></i></span></div>`;
+}
+
+function single(s){
+  const q=s.id, rev=!!st.revealed[q], started=!!st.start[q], l=left(q), up=started&&l<=0;
+  const card=`<div class="card"><div class="meta">${s.meta.map(esc).join(' · ')}</div><h2>${esc(s.title)}</h2><p>${esc(s.story)}</p><ul class="facts">${s.facts.map(f=>`<li class="${f[1]?'flag':''}">${esc(f[0])}</li>`).join('')}</ul></div>
+    <h3 class="q">${esc(s.q||'지금 가장 먼저 할 일은?')}</h3>`;
+  if(!started) return card+`<div class="waitq">사례를 읽어 두세요.<br>선생님이 문제를 시작하면 보기가 나오고 <b>${st.dur}초</b> 안에 골라야 해요.</div>`;
+  let foot;
+  if(rev){
+    const v=pick(q), had=rawPick(q)!==null;
+    foot = v===null ? `<div class="verdict none">${had?'시간이 지난 뒤 낸 답이라 인정되지 않았어요.':'이번 문제는 응답하지 않았어요.'}</div>`
+         : s.options[v].ok ? `<div class="verdict ok">정답이에요!</div>` : `<div class="verdict no">아쉬워요. 정답을 확인해 보세요.</div>`;
+    foot+=`<div class="box"><h4>핵심 관리</h4><ol>${s.steps.map(x=>`<li>${esc(x)}</li>`).join('')}</ol><div class="key">${esc(s.point)}</div>${chips(s.concepts)}</div>`;
+  } else if(up){
+    foot=`<div class="timeup">시간 종료</div><p class="hint">${rawPick(q)===null?'이번 문제는 응답하지 못했어요.':'제출 완료. 선생님이 정답을 공개하면 결과가 나와요.'}</p>`;
+  } else {
+    foot=`<p class="hint">${rawPick(q)===null?'답을 골라 주세요.':'시간 안에는 답을 바꿀 수 있어요.'}</p>`;
+  }
+  return card+timerHTML(q)+`<div class="opts">${optsHTML(q, s.options, up)}</div>`+foot;
+}
+
+function myLog(){
+  let ok=0; const asked=QS.filter(s=>st.start[s.id]);
+  const items=QS.map(s=>{
+    const v=pick(s.id), ci=s.options.findIndex(o=>o.ok), good=v===ci; if(good) ok++;
+    const mine=v!==null?`${K[v]}. ${s.options[v].t}`:null;
+    return `<li><b>${esc(s.time+' '+s.label+' · '+s.log.judge)}</b><br><span class="m ${mine==null?'none':good?'ok':'no'}">${mine==null?'응답 없음':good?'정답':'오답'}</span>${mine!=null&&!good?` · 내 답: ${esc(mine)}`:''}<br>정답: ${esc(K[ci]+'. '+s.options[ci].t)}<br><span class="kp">기억: ${esc(s.log.key)}</span></li>`;
+  }).join('');
+  return `<div class="score"><span class="me">${esc(myName)}</span><b>${ok} / ${asked.length}</b>맞혔어요. 순위는 선생님 화면을 봐 주세요.</div>
+    <h2 style="font-size:28px;color:var(--teal)">나의 순회 일지</h2><p class="hint" style="text-align:left;margin:0">이 화면을 캡처해 두면 복습할 때 볼 수 있어요.</p><ul class="log">${items}</ul>`;
+}
+
+function render(){
+  const app=$('#app');
+  if(!room){ app.innerHTML=codeForm(); return; }
+  if(!st.joined){ app.innerHTML=nameForm(); return; }
+  const ban=(room.match(/^w11([A-D])/i)||[])[1];
+  $('#label').textContent=`${myName}${ban?' · '+ban.toUpperCase()+'반':''}`;
+  const v=st.state; const s=v&&S.find(x=>x.id===v.scene);
+  $('#clock').textContent=s?s.time:'--';
+  if(!s||s.id==='intro'){ app.innerHTML=`<div class="wait"><h1>접속 완료</h1><p>${esc(myName)} 님, 선생님이 순회를 시작하면 첫 부서로 이동합니다.<br>문항마다 제한시간은 <b>${st.dur}초</b>예요.</p></div>${Store.live?'':'<span class="mode">체험 모드</span>'}`; return; }
+  if(s.id==='end'){ app.innerHTML=myLog(); return; }
+  app.innerHTML=single(s);
+}
+
+let wasRunning=false;
+setInterval(()=>{
+  const v=st.state; const s=v&&S.find(x=>x.id===v.scene); if(!s||s.type!=='single'||!st.joined) return;
+  const l=left(s.id); if(l===null) return;
+  if(l>0){ wasRunning=true; const n=$('#tsec'), b=$('#tbar'), t=$('#timer'); const sec=Math.ceil(l/1000);
+    if(!n){ render(); return; }
+    n.textContent=sec; b.style.setProperty('--p',(l/(st.dur*1000)*100)+'%'); t.classList.toggle('low',sec<=5);
+  } else if(wasRunning || $('#timer')){ wasRunning=false; render(); }
+}, 200);
+
+document.addEventListener('click',e=>{
+  const t=e.target.closest('button'); if(!t||t.disabled||!t.dataset.a) return;
+  const v=st.state; const s=v&&S.find(x=>x.id===v.scene); if(!s||s.type!=='single') return;
+  const l=left(s.id);
+  if(!st.revealed[s.id] && l!==null && l>0) Store.set(base+'/answers/'+s.id+'/'+sid, {a:+t.dataset.a, t:Store.stamp()});
+});
+document.addEventListener('submit',e=>{
+  e.preventDefault();
+  if(e.target.id==='cf'){ const c=($('#code').value||'').trim();
+    if(c){ const u=new URL(location.href); u.search='?r='+c.toLowerCase().replace(/^w11([a-d])/,(m,b)=>'w11'+b.toUpperCase()); location.href=u.href; } return; }
+  if(e.target.id==='nf'){ const n=($('#nm').value||'').trim(); if(!n) return;
+    myName=n; try{ if(Store.live) localStorage.setItem(NKEY,n); }catch(e){} start(); render(); }
+});
+render();
+</script>
+</body>
+</html>
